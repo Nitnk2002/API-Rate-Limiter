@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: api-rate-limiter
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      lettuce:
+        pool:
+          max-active: 10
+          min-idle: 2
+  mail:
+    host: ${MAIL_HOST:smtp.resend.com}
+    port: 465
+    username: resend
+    password: ${RESEND_API_KEY}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-expiry: 86400000
+  refresh-token-expiry: 2592000000
+
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+  pro-price-id: ${STRIPE_PRO_PRICE_ID}
+  enterprise-price-id: ${STRIPE_ENTERPRISE_PRICE_ID}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  hmac-secret: ${HMAC_SECRET}
+  from-email: ${FROM_EMAIL:noreply@apiratelimiter.com}
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

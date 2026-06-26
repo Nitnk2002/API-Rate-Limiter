@@ -1,52 +1,70 @@
 package com.nit.APIRateLimiter.config;
 
-import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
-import io.github.bucket4j.distributed.proxy.ClientSideConfig;
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.BucketConfiguration;
+import io.github.bucket4j.Refill;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
-import io.lettuce.core.ClientOptions;
 import io.lettuce.core.RedisClient;
-import io.lettuce.core.TimeoutOptions;
+import io.lettuce.core.RedisURI;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Value;
+
 import java.time.Duration;
 
 @Configuration
 public class RateLimiterConfig {
 
-    @Value("${REDIS_URL}")
-    private String redisUrl;
+    @Value("${spring.data.redis.host}")
+    private String redisHost;
+
+    @Value("${spring.data.redis.port}")
+    private int redisPort;
+
+    @Value("${spring.data.redis.password:}")
+    private String redisPassword;
 
     @Bean
     public RedisClient redisClient() {
-
-        RedisClient client = RedisClient.create(redisUrl);
-
-        TimeoutOptions timeoutOptions = TimeoutOptions.builder()
-                .fixedTimeout(Duration.ofMillis(100))
-                .build();
-
-        ClientOptions clientOptions = ClientOptions.builder()
-                .timeoutOptions(timeoutOptions)
-                .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
-                .build();
-
-        client.setOptions(clientOptions);
-        return client;
+        RedisURI.Builder builder = RedisURI.builder()
+                .withHost(redisHost)
+                .withPort(redisPort);
+                
+        if (redisPassword != null && !redisPassword.isEmpty()) {
+            builder.withPassword(redisPassword.toCharArray());
+        }
+        
+        return RedisClient.create(builder.build());
     }
 
     @Bean
     public ProxyManager<byte[]> proxyManager(RedisClient redisClient) {
-
-        ClientSideConfig clientConfig = ClientSideConfig.getDefault()
-                .withExpirationAfterWriteStrategy(
-                        ExpirationAfterWriteStrategy
-                                .basedOnTimeForRefillingBucketUpToMax(Duration.ofSeconds(10))
-                );
-
         return LettuceBasedProxyManager.builderFor(redisClient)
-                .withClientSideConfig(clientConfig)
+                .withExpirationStrategy(
+                        io.github.bucket4j.distributed.ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofSeconds(10))
+                )
+                .build();
+    }
+
+    @Bean(name = "anonApiLimit")
+    public BucketConfiguration anonApiLimit() {
+        return BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(60, Refill.intervally(60, Duration.ofMinutes(1))))
+                .build();
+    }
+
+    @Bean(name = "authApiLimit")
+    public BucketConfiguration authApiLimit() {
+        return BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(1000, Refill.intervally(1000, Duration.ofMinutes(1))))
+                .build();
+    }
+
+    @Bean(name = "ingestLimit")
+    public BucketConfiguration ingestLimit() {
+        return BucketConfiguration.builder()
+                .addLimit(Bandwidth.classic(10000, Refill.intervally(10000, Duration.ofMinutes(1))))
                 .build();
     }
 }

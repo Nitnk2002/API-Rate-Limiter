@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# User Docs
+API_Rate_Limiter_PRD.docx
+API_Rate_Limiter_PRD.zip

@@ -1,5 +1,8 @@
 package com.nit.APIRateLimiter.service;
 
+import com.nit.APIRateLimiter.entity.ApiKey;
+import com.nit.APIRateLimiter.entity.RateLimitRule;
+import com.nit.APIRateLimiter.repository.RateLimitRuleRepository;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.BucketConfiguration;
@@ -8,45 +11,49 @@ import io.github.bucket4j.distributed.proxy.ProxyManager;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 
 @Service
 public class RateLimiterService {
 
     private final ProxyManager<byte[]> proxyManager;
+    private final RateLimitRuleRepository ruleRepository;
 
-    public RateLimiterService(ProxyManager<byte[]> proxyManager) {
+    public RateLimiterService(ProxyManager<byte[]> proxyManager, RateLimitRuleRepository ruleRepository) {
         this.proxyManager = proxyManager;
+        this.ruleRepository = ruleRepository;
     }
 
-    public Bucket resolveBucket(String key) {
-        byte[] keyBytes = key.getBytes();
+    public Bucket resolveBucket(ApiKey apiKey) {
+        // Use the API key UUID as the bucket key to group all requests from this key
+        byte[] keyBytes = apiKey.getId().toString().getBytes();
 
-        // Simulating tier checking. In a real app, you'd check a DB or JWT claim.
-        String tier = determineTier(key);
-
-        return proxyManager.builder().build(keyBytes, () -> getConfigForTier(tier));
+        return proxyManager.builder().build(keyBytes, () -> getConfigForApiKey(apiKey));
     }
 
-    private String determineTier(String apiKey) {
-        // If they pass a key starting with "premium_", give them 100 requests
-        if (apiKey.startsWith("premium_")) {
-            return "PREMIUM";
-        }
-        // Otherwise, everyone else gets the default 5 requests
-        return "FREE";
-    }
-
-    private BucketConfiguration getConfigForTier(String tier) {
-        if ("PREMIUM".equals(tier)) {
-            // Premium: 100 requests per minute
-            return BucketConfiguration.builder()
-                    .addLimit(Bandwidth.classic(100, Refill.intervally(100, Duration.ofMinutes(1))))
-                    .build();
+    private BucketConfiguration getConfigForApiKey(ApiKey apiKey) {
+        // 1. Check for API-key specific override
+        if (apiKey.getRateLimitOverride() != null) {
+            return buildConfig(apiKey.getRateLimitOverride(), 60); // Overrides are assumed to be per minute
         }
 
-        // Default / Free Tier: 5 requests per minute
+        // 2. Fetch project rules
+        List<RateLimitRule> rules = ruleRepository.findByProjectId(apiKey.getProject().getId());
+        if (rules != null && !rules.isEmpty()) {
+            // Pick the first active rule
+            RateLimitRule rule = rules.stream().filter(RateLimitRule::getIsActive).findFirst().orElse(null);
+            if (rule != null) {
+                return buildConfig(rule.getLimitPerWindow(), rule.getWindowSeconds());
+            }
+        }
+
+        // 3. Fallback default
+        return buildConfig(5, 60);
+    }
+
+    private BucketConfiguration buildConfig(int limit, int windowSeconds) {
         return BucketConfiguration.builder()
-                .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(1))))
+                .addLimit(Bandwidth.classic(limit, Refill.intervally(limit, Duration.ofSeconds(windowSeconds))))
                 .build();
     }
 }

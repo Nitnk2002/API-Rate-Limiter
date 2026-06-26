@@ -15,7 +15,17 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // Apply this rate limiter to all URLs starting with /api/
-        registry.addInterceptor(rateLimitInterceptor).addPathPatterns("/api/**");
+        // Apply this rate limiter to all URLs, but exclude the UI management endpoints
+        registry.addInterceptor(rateLimitInterceptor)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns(
+                    "/api/v1/auth/**",
+                    "/api/v1/projects/**",
+                    "/api/v1/keys/**",
+                    "/api/v1/rules/**",
+                    "/api/v1/analytics/**",
+                    "/api/v1/alerts/**",
+                    "/api/v1/billing/**"
+                );
     }
 }
