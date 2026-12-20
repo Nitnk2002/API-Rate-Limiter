@@ -108,9 +108,10 @@ public class EmailService {
             context.setVariable("dashboardUrl", frontendUrl + "/dashboard");
             String htmlBody = templateEngine.process(templateName, context);
 
-            String formattedFrom = (fromEmail != null && !fromEmail.contains("<"))
-                    ? "API Rate Limiter <" + fromEmail + ">"
-                    : fromEmail;
+            String cleanFrom = fromEmail == null ? "" : fromEmail.trim().replaceAll("^[\"']|[\"']$", "");
+            String formattedFrom = cleanFrom.contains("<")
+                    ? cleanFrom
+                    : "API Rate Limiter <" + cleanFrom + ">";
 
             // Use Resend HTTPS API (port 443) so blocked outbound SMTP ports (587/465) never block email delivery
             if (resendApiKey != null && resendApiKey.startsWith("re_")) {
