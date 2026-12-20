@@ -10,6 +10,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +23,8 @@ import java.nio.charset.StandardCharsets;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
     private final ProxyManager<byte[]> proxyManager;
     private final BucketConfiguration anonApiLimit;
@@ -56,8 +60,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         BucketConfiguration config = isAuthenticated ? authApiLimit : anonApiLimit;
 
-        var bucket = proxyManager.builder().build(keyBytes, () -> config);
-        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        ConsumptionProbe probe;
+        try {
+            var bucket = proxyManager.builder().build(keyBytes, () -> config);
+            probe = bucket.tryConsumeAndReturnRemaining(1);
+        } catch (Exception e) {
+            // Fail open if Redis is temporarily unavailable so normal traffic is not blocked
+            log.warn("Rate limiter Redis unavailable, failing open: {}", e.getMessage());
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (probe.isConsumed()) {
             response.setHeader("X-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
@@ -74,10 +86,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader == null || xfHeader.isEmpty()) {
-            return request.getRemoteAddr();
-        }
-        return xfHeader.split(",")[0];
+        // Relies on server.forward-headers-strategy=native so only trusted proxies resolve forwarded IPs
+        return request.getRemoteAddr();
     }
 }

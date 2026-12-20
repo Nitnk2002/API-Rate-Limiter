@@ -58,8 +58,9 @@ app:
 
 server:
   port: 8080
+  forward-headers-strategy: native
   error:
-    include-message: always
+    include-message: never
 
 management:
   endpoints:
@@ -69,6 +70,8 @@ management:
 
 springdoc:
   api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /swagger-ui.html

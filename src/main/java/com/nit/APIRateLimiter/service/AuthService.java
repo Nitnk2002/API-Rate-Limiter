@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,9 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 public class AuthService {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final int MAX_OTP_ATTEMPTS = 5;
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
@@ -74,8 +78,9 @@ public class AuthService {
         user = userRepository.save(user);
         
         // Generate and send OTP
-        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+        String otp = generateOtp();
         redisTemplate.opsForValue().set("otp_register:" + user.getEmail(), otp, 15, TimeUnit.MINUTES);
+        redisTemplate.delete("otp_attempts:" + user.getEmail());
         emailService.sendOtpEmail(user, otp);
 
         // Return user info without tokens
@@ -91,8 +96,24 @@ public class AuthService {
 
     @Transactional
     public AuthResponse verifyOtp(String email, String otp) {
-        String storedOtp = redisTemplate.opsForValue().get("otp_register:" + email);
-        if (storedOtp == null || !storedOtp.equals(otp)) {
+        String otpKey = "otp_register:" + email;
+        String attemptsKey = "otp_attempts:" + email;
+        String storedOtp = redisTemplate.opsForValue().get(otpKey);
+        if (storedOtp == null) {
+            throw new ValidationException("Invalid or expired OTP", Map.of("otp", "OTP is invalid"));
+        }
+
+        if (!storedOtp.equals(otp)) {
+            Long attempts = redisTemplate.opsForValue().increment(attemptsKey);
+            if (attempts != null && attempts == 1L) {
+                redisTemplate.expire(attemptsKey, 15, TimeUnit.MINUTES);
+            }
+            if (attempts != null && attempts >= MAX_OTP_ATTEMPTS) {
+                redisTemplate.delete(otpKey);
+                redisTemplate.delete(attemptsKey);
+                throw new ValidationException("Too many failed OTP attempts. Please request a new code.",
+                        Map.of("otp", "OTP invalidated after too many failed attempts"));
+            }
             throw new ValidationException("Invalid or expired OTP", Map.of("otp", "OTP is invalid"));
         }
 
@@ -101,7 +122,8 @@ public class AuthService {
 
         user.setIsActive(true);
         userRepository.save(user);
-        redisTemplate.delete("otp_register:" + email);
+        redisTemplate.delete(otpKey);
+        redisTemplate.delete(attemptsKey);
 
         // Send welcome email upon successful verification
         emailService.sendWelcome(user);
@@ -117,9 +139,14 @@ public class AuthService {
             throw new ValidationException("Email already verified", Map.of("email", "Already active"));
         }
 
-        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+        String otp = generateOtp();
         redisTemplate.opsForValue().set("otp_register:" + email, otp, 15, TimeUnit.MINUTES);
+        redisTemplate.delete("otp_attempts:" + email);
         emailService.sendOtpEmail(user, otp);
+    }
+
+    private String generateOtp() {
+        return String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
     }
 
     public AuthResponse login(LoginRequest request) {
