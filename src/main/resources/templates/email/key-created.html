@@ -1,9 +1,90 @@
 <!DOCTYPE html>
-<html>
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>API Key Created</title>
 </head>
-<body>
-    <h1>Your API Key has been created!</h1>
+<body style="margin: 0; padding: 0; background-color: #dfdedb; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #26251e; -webkit-font-smoothing: antialiased;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #dfdedb; padding: 40px 16px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #f4f3f0; border: 1px solid #c7c5bf; border-radius: 8px; overflow: hidden;">
+                <!-- Top Brand Bar -->
+                <tr>
+                    <td style="background-color: #26251e; padding: 18px 28px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                                <td style="font-size: 15px; font-weight: 600; color: #dfdedb; letter-spacing: -0.02em;">
+                                    <span style="display: inline-block; width: 8px; height: 8px; background-color: #0d7a5f; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                                    API Rate Limiter
+                                </td>
+                                <td align="right" style="font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: #9e9d99; letter-spacing: 0.06em;">
+                                    SECURITY // KEY CREATED
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- Body -->
+                <tr>
+                    <td style="padding: 32px 28px;">
+                        <p style="margin: 0 0 8px 0; font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #0d7a5f;">
+                            Credential Event
+                        </p>
+                        <h1 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 600; color: #26251e; letter-spacing: -0.03em; line-height: 1.25;">
+                            New API key created
+                        </h1>
+                        <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #26251e;">
+                            Hi <strong th:text="${name}">Developer</strong>,
+                        </p>
+                        <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #5a5850;">
+                            A new API key was just generated on your account and is ready to enforce rate-limit rules via the <code style="font-family: 'DM Mono', monospace; background-color: #eae9e6; padding: 2px 5px; border-radius: 4px; color: #26251e;">X-API-KEY</code> header.
+                        </p>
+
+                        <!-- Key Metadata Card -->
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 20px 0 24px 0;">
+                            <tr>
+                                <td style="background-color: #eae9e6; border: 1px solid #c7c5bf; border-radius: 6px; padding: 16px 18px;">
+                                    <div style="font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #5a5850; margin-bottom: 6px;">
+                                        Key Name
+                                    </div>
+                                    <div style="font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; color: #26251e;" th:text="${keyName}">
+                                        production-gateway-key
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- CTA -->
+                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 20px 0;">
+                            <tr>
+                                <td style="background-color: #2456d6; border-radius: 6px;">
+                                    <a th:href="${dashboardUrl}" style="display: inline-block; padding: 11px 20px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none;">
+                                        Open Dashboard &rarr;
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5a5850;">
+                            If you did not create this key, open your dashboard immediately and revoke it.
+                        </p>
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td style="background-color: #eae9e6; border-top: 1px solid #d3d2ce; padding: 16px 28px;">
+                        <p style="margin: 0; font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #5a5850;">
+                            API Rate Limiter · Distributed Edge &amp; Redis Gateway
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
 </body>
 </html>

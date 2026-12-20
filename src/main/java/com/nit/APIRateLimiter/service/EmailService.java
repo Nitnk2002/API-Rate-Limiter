@@ -104,12 +104,18 @@ public class EmailService {
         try {
             Context context = new Context();
             context.setVariables(variables);
+            context.setVariable("frontendUrl", frontendUrl);
+            context.setVariable("dashboardUrl", frontendUrl + "/dashboard");
             String htmlBody = templateEngine.process(templateName, context);
+
+            String formattedFrom = (fromEmail != null && !fromEmail.contains("<"))
+                    ? "API Rate Limiter <" + fromEmail + ">"
+                    : fromEmail;
 
             // Use Resend HTTPS API (port 443) so blocked outbound SMTP ports (587/465) never block email delivery
             if (resendApiKey != null && resendApiKey.startsWith("re_")) {
                 String payload = objectMapper.writeValueAsString(Map.of(
-                        "from", fromEmail,
+                        "from", formattedFrom,
                         "to", List.of(to),
                         "subject", subject,
                         "html", htmlBody

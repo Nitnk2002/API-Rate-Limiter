@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quota Warning</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #dfdedb; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #26251e;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #dfdedb; padding: 40px 16px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #f4f3f0; border: 1px solid #c7c5bf; border-radius: 8px; overflow: hidden;">
+                <tr>
+                    <td style="background-color: #26251e; padding: 18px 28px;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                                <td style="font-size: 15px; font-weight: 600; color: #dfdedb; letter-spacing: -0.02em;">
+                                    <span style="display: inline-block; width: 8px; height: 8px; background-color: #b45309; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                                    API Rate Limiter
+                                </td>
+                                <td align="right" style="font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #9e9d99; letter-spacing: 0.06em;">
+                                    ALERT // QUOTA
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 32px 28px;">
+                        <p style="margin: 0 0 8px 0; font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #b45309;">
+                            Usage Threshold Reached
+                        </p>
+                        <h1 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 600; color: #26251e; letter-spacing: -0.03em;">
+                            Quota at <span th:text="${percent}">80</span>% for <span th:text="${projectName}">Project</span>
+                        </h1>
+                        <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #5a5850;">
+                            Hi <strong style="color: #26251e;" th:text="${name}">Developer</strong>, your project has reached <strong style="color: #26251e;" th:text="${percent} + '%'">80%</strong> of its configured request quota. Review analytics or adjust your plan limits to prevent throttling.
+                        </p>
+                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                            <tr>
+                                <td style="background-color: #2456d6; border-radius: 6px;">
+                                    <a th:href="${dashboardUrl}" style="display: inline-block; padding: 11px 20px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none;">
+                                        Inspect Traffic &rarr;
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color: #eae9e6; border-top: 1px solid #d3d2ce; padding: 16px 28px;">
+                        <p style="margin: 0; font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #5a5850;">
+                            API Rate Limiter · Distributed Edge &amp; Redis Gateway
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
