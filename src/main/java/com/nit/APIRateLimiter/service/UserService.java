@@ -48,6 +48,13 @@ public class UserService {
         user.setName(request.getName());
         user.setEmail(request.getEmail());
         
+        if (request.getCompanyName() != null) {
+            user.setCompanyName(request.getCompanyName());
+        }
+        if (request.getPosition() != null) {
+            user.setPosition(request.getPosition());
+        }
+        
         user = userRepository.save(user);
         return mapToResponse(user);
     }
@@ -88,6 +95,8 @@ public class UserService {
                 .email(user.getEmail())
                 .imageUrl(user.getImageUrl())
                 .plan(user.getPlan())
+                .companyName(user.getCompanyName())
+                .position(user.getPosition())
                 .build();
     }
 }

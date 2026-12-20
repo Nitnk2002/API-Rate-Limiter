@@ -63,7 +63,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         ApiKey apiKey = apiKeyOpt.get();
 
         try {
-            Bucket bucket = rateLimiterService.resolveBucket(apiKey);
+            Bucket bucket = rateLimiterService.resolveBucket(apiKey, request.getRequestURI(), request.getRemoteAddr());
             ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
             boolean isConsumed = probe.isConsumed();
 

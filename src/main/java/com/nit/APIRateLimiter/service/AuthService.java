@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -48,26 +49,85 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ValidationException("Email is already in use", Map.of("email", "Email already registered"));
-        }
+        Optional<User> existingUserOpt = userRepository.findByEmail(request.getEmail());
+        User user;
 
-        User user = User.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .plan(Plan.FREE)
-                .isActive(true)
-                .build();
+        if (existingUserOpt.isPresent()) {
+            user = existingUserOpt.get();
+            if (user.getIsActive()) {
+                throw new ValidationException("Email is already in use", Map.of("email", "Email already registered"));
+            } else {
+                // Update details for unverified user and resend OTP
+                user.setName(request.getName());
+                user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+            }
+        } else {
+            user = User.builder()
+                    .name(request.getName())
+                    .email(request.getEmail())
+                    .passwordHash(passwordEncoder.encode(request.getPassword()))
+                    .plan(Plan.FREE)
+                    .isActive(false) // Set to false pending OTP validation
+                    .build();
+        }
 
         user = userRepository.save(user);
         
+        // Generate and send OTP
+        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+        redisTemplate.opsForValue().set("otp_register:" + user.getEmail(), otp, 15, TimeUnit.MINUTES);
+        emailService.sendOtpEmail(user, otp);
+
+        // Return user info without tokens
+        return AuthResponse.builder()
+                .user(UserResponse.builder()
+                        .id(user.getId())
+                        .email(user.getEmail())
+                        .name(user.getName())
+                        .plan(user.getPlan())
+                        .build())
+                .build();
+    }
+
+    @Transactional
+    public AuthResponse verifyOtp(String email, String otp) {
+        String storedOtp = redisTemplate.opsForValue().get("otp_register:" + email);
+        if (storedOtp == null || !storedOtp.equals(otp)) {
+            throw new ValidationException("Invalid or expired OTP", Map.of("otp", "OTP is invalid"));
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setIsActive(true);
+        userRepository.save(user);
+        redisTemplate.delete("otp_register:" + email);
+
+        // Send welcome email upon successful verification
         emailService.sendWelcome(user);
 
         return generateAuthResponse(user);
     }
 
+    public void resendOtp(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (user.getIsActive()) {
+            throw new ValidationException("Email already verified", Map.of("email", "Already active"));
+        }
+
+        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
+        redisTemplate.opsForValue().set("otp_register:" + email, otp, 15, TimeUnit.MINUTES);
+        emailService.sendOtpEmail(user, otp);
+    }
+
     public AuthResponse login(LoginRequest request) {
+        Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
+        if (userOpt.isPresent() && !userOpt.get().getIsActive()) {
+            throw new UnauthorizedException("Email not verified. Please try signing up again to receive a new verification code.");
+        }
+
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
@@ -126,6 +186,8 @@ public class AuthService {
                 .email(user.getEmail())
                 .imageUrl(user.getImageUrl())
                 .plan(user.getPlan())
+                .companyName(user.getCompanyName())
+                .position(user.getPosition())
                 .build();
 
         return AuthResponse.builder()
@@ -133,5 +195,35 @@ public class AuthService {
                 .refreshToken(refreshToken)
                 .user(userResponse)
                 .build();
+    }
+    public void forgotPassword(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> {
+            String token = UUID.randomUUID().toString();
+            redisTemplate.opsForValue().set(
+                    "pwd_reset:" + token,
+                    user.getId().toString(),
+                    15,
+                    TimeUnit.MINUTES
+            );
+            emailService.sendPasswordReset(user, token);
+        });
+    }
+
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        String userIdStr = redisTemplate.opsForValue().get("pwd_reset:" + token);
+        if (userIdStr == null) {
+            throw new ValidationException("Token is invalid or expired", Map.of("token", "Invalid token"));
+        }
+
+        UUID userId = UUID.fromString(userIdStr);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        // Invalidate token
+        redisTemplate.delete("pwd_reset:" + token);
     }
 }

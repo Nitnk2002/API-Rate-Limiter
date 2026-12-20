@@ -32,13 +32,13 @@ spring:
           max-active: 10
           min-idle: 2
   mail:
-    host: ${MAIL_HOST:smtp.resend.com}
-    port: 465
-    username: resend
-    password: ${RESEND_API_KEY}
+    host: ${MAIL_HOST:smtp.mailersend.net}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail.smtp.auth: true
-      mail.smtp.ssl.enable: true
+      mail.smtp.starttls.enable: true
 
 jwt:
   secret: ${JWT_SECRET}

@@ -18,4 +18,6 @@ public class UserResponse {
     private String email;
     private String imageUrl;
     private Plan plan;
+    private String companyName;
+    private String position;
 }

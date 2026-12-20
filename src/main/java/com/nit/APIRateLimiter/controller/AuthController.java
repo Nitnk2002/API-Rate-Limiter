@@ -1,7 +1,11 @@
 package com.nit.APIRateLimiter.controller;
 
+import com.nit.APIRateLimiter.dto.request.ForgotPasswordRequest;
 import com.nit.APIRateLimiter.dto.request.LoginRequest;
 import com.nit.APIRateLimiter.dto.request.RegisterRequest;
+import com.nit.APIRateLimiter.dto.request.ResetPasswordRequest;
+import com.nit.APIRateLimiter.dto.request.VerifyOtpRequest;
+import com.nit.APIRateLimiter.dto.request.ResendOtpRequest;
 import com.nit.APIRateLimiter.dto.response.AuthResponse;
 import com.nit.APIRateLimiter.security.SecurityUtils;
 import com.nit.APIRateLimiter.service.AuthService;
@@ -54,6 +58,34 @@ public class AuthController {
         // For simplicity, we just clear session by email if needed, but the current impl needs UUID.
         // As a fix, we could modify SecurityUtils to also get UserDetails which has the ID if we mapped it, 
         // or just let the client discard the token. We'll leave it as a placeholder since stateless JWTs are used.
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Request a password reset email")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password using token")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request.getToken(), request.getNewPassword());
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @PostMapping("/verify-otp")
+    @Operation(summary = "Verify email using OTP")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        AuthResponse response = authService.verifyOtp(request.getEmail(), request.getOtp());
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PostMapping("/resend-otp")
+    @Operation(summary = "Resend OTP for email verification")
+    public ResponseEntity<ApiResponse<Void>> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
+        authService.resendOtp(request.getEmail());
         return ResponseEntity.ok(ApiResponse.success(null));
     }
 }

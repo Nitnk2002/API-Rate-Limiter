@@ -33,6 +33,12 @@ public class User {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    @Column(name = "company_name")
+    private String companyName;
+
+    @Column(name = "position")
+    private String position;
+
     @Column(name = "password_hash")
     private String passwordHash;
 

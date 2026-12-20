@@ -20,12 +20,14 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
                     "/api/v1/auth/**",
+                    "/api/v1/user/**",
                     "/api/v1/projects/**",
                     "/api/v1/keys/**",
                     "/api/v1/rules/**",
                     "/api/v1/analytics/**",
                     "/api/v1/alerts/**",
-                    "/api/v1/billing/**"
+                    "/api/v1/billing/**",
+                    "/api/v1/sdk/**"
                 );
     }
 }

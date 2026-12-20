@@ -1,0 +1,3 @@
+ALTER TABLE users
+ADD COLUMN company_name VARCHAR(255),
+ADD COLUMN position VARCHAR(255);

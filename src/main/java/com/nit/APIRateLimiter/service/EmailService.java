@@ -72,6 +72,20 @@ public class EmailService {
             Map.of("name", user.getName(), "keyName", keyName));
     }
 
+    @Async
+    public void sendPasswordReset(User user, String token) {
+        // Assume frontend URL is http://localhost:3000 for local dev
+        String resetUrl = "http://localhost:3000/reset-password?token=" + token;
+        sendEmail(user.getEmail(), "Password Reset Request", "password-reset",
+            Map.of("name", user.getName(), "resetUrl", resetUrl));
+    }
+
+    @Async
+    public void sendOtpEmail(User user, String otp) {
+        sendEmail(user.getEmail(), "Your Verification Code: " + otp, "otp-email",
+            Map.of("name", user.getName(), "otp", otp));
+    }
+
     private void sendEmail(String to, String subject, String templateName, Map<String, Object> variables) {
         try {
             Context context = new Context();
